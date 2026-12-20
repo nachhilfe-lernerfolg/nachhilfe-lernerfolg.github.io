@@ -827,6 +827,30 @@
     return e?e.value:'';
   }
 
+  function sendViaForm(data){
+    var f=document.createElement('form');
+    f.method='POST';
+    f.action='https://formsubmit.co/'+EMPFAENGER;
+    f.style.display='none';
+    var d={};
+    for(var k in data){ d[k]=data[k]; }
+    d._next=location.origin+location.pathname+'#danke';
+    for(var key in d){
+      var i=document.createElement('input');
+      i.type='hidden'; i.name=key; i.value=d[key];
+      f.appendChild(i);
+    }
+    document.body.appendChild(f);
+    f.submit();
+  }
+
+  // Rückkehr nach erfolgreichem Versand über das normale Formular
+  if(location.hash==='#danke'){
+    q.style.display='none';
+    done.style.display='block';
+    setTimeout(function(){ done.scrollIntoView({block:'start'}); },300);
+  }
+
   sendBtn.addEventListener('click',function(){
     var err=root.querySelector('#lfErr');
     var name=root.querySelector('#qName').value.trim();
@@ -893,6 +917,8 @@
       }
     })
     .catch(function(e){
+      // Netzwerkfehler (z.B. Browser blockiert den Hintergrund-Versand): normal als Formular absenden
+      if(e && e.name==='TypeError'){ sendViaForm(data); return; }
       err.textContent=LF_T('Senden hat nicht geklappt. Bitte versuche es nochmals oder schreib uns direkt an ')+EMPFAENGER+'.'+(e&&e.message?' (Details: '+e.message+')':'');
       sendBtn.disabled=false;
       sendBtn.textContent=sendLabel; if(window.LF_APPLY) LF_APPLY(window.LF_LANG);
